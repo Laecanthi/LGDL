@@ -33,10 +33,11 @@ namespace LGDL
 
         SetState(0,0);
 
-        renderOrder.push_back(0); // world
+        /*renderOrder.push_back(0); // world
         renderOrder.push_back(5); // world text
         renderOrder.push_back(10); // ui
-        renderOrder.push_back(15); // ui text
+        renderOrder.push_back(15); // ui text */
+        
 
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -75,15 +76,15 @@ namespace LGDL
 
 
         // setup attributes
-        for(int target : renderOrder)
+        /*for(int target : renderOrder)
         {
-           AttributeSetup(renderTargets[target].geometryBatch);
+            AttributeSetup(renderTargets[target].geometryBatch);
 
             // for now, the default instanceBatch mesh is a primitive. This can be overwritten later.
 
-           renderTargets[target].instanceBatch.mesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
+            renderTargets[target].instanceBatch.mesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
             InstancedAttributeSetup(renderTargets[target].instanceBatch);
-        }
+        }*/
 
         // sprite setup
 
@@ -126,11 +127,51 @@ namespace LGDL
         ));
 
 
-        renderTargets[0].program = &shaderPrograms[0];
+        /*renderTargets[0].program = &shaderPrograms[0];
         renderTargets[10].program = &shaderPrograms[1];
         renderTargets[5].program = &shaderPrograms[2];
-        renderTargets[15].program = &shaderPrograms[3];
+        renderTargets[15].program = &shaderPrograms[3];*/
+
+        AddRenderTarget(0, 0);
+        AddRenderTarget(10, 1);
+        AddRenderTarget(5, 2);
+        AddRenderTarget(15, 3);
     }
+
+    void Renderer::AddRenderTarget(int targetID, int programID, FrameBuffer buffer)
+    {
+        renderOrder.push_back(targetID);
+        
+        AttributeSetup(renderTargets[targetID].geometryBatch);
+        // for now, the default instanceBatch mesh is a primitive. This can be overwritten later.
+        renderTargets[targetID].instanceBatch.mesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
+        InstancedAttributeSetup(renderTargets[targetID].instanceBatch);
+        renderTargets[targetID].program = &shaderPrograms[programID];
+        renderTargets[targetID].frameBuffer = buffer;
+    }
+
+    FrameBuffer Renderer::CreateFrameBuffer(const Screen& screen)
+    {
+        GLuint fbo;
+        glGenFramebuffers(1, &fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+
+        GLuint texture;
+        glGenTextures(1, &texture);
+        glBindTexture(GL_TEXTURE_2D, texture);
+
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, screen.dimensions.x, screen.dimensions.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);  
+
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0); // bind default frame buffer
+
+        return {fbo, {texture, (int)screen.dimensions.x, (int)screen.dimensions.y, 4}};
+    }
+
 
      void Renderer::UploadUniforms(ShaderProgram& shader, const Camera& cam, const Screen& screen)
      {
@@ -189,6 +230,8 @@ namespace LGDL
 
     void Renderer::BeginFrame(const Camera& cam, const Screen& screen)
     {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0); // default frame buffer
+
         glClearColor(
             0.1f,
             0.2f,
@@ -208,6 +251,17 @@ namespace LGDL
                         << target
                         << " has no shader program!\n";
                 continue;
+            }
+
+            if(t.frameBuffer.ID != 0)
+            {
+                glBindFramebuffer(GL_FRAMEBUFFER, t.frameBuffer.ID);
+
+                glClearColor(
+                    0,0,0,0
+                );
+
+                glClear(GL_COLOR_BUFFER_BIT);
             }
 
             UploadUniforms(*t.program, cam, screen);
@@ -232,6 +286,8 @@ namespace LGDL
             RenderTarget& t = renderTargets[target];
 
             glUseProgram(t.program->ID); // set shader per target
+
+            glBindFramebuffer(GL_FRAMEBUFFER, t.frameBuffer.ID);
 
             if(t.geometryBatch.vertices.size() != 0)
             {

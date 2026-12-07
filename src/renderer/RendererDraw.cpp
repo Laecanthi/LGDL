@@ -330,4 +330,16 @@ namespace LGDL
         Write(text, pos + offset, size, font, color);
     }
 
+    void Renderer::AddInstance(const Transform& transform, const Color& color)
+    {
+        InstanceData instance;
+
+        instance.transform = transform;
+        instance.color = color;
+        instance.minUV = {0,0};
+        instance.maxUV = {1,1};
+
+        renderTargets[drawState.target].instanceBatch.instances.push_back(instance);
+    }
+
 }

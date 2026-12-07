@@ -69,6 +69,13 @@ namespace LGDL
         }
     };
 
+    struct FrameBuffer
+    {
+        GLuint ID;
+
+        Texture texture;
+    };
+
     struct RenderTarget
     {
         std::vector<RenderCommand> commands; // RenderCommand is an std::varient
@@ -89,6 +96,8 @@ namespace LGDL
 
         ShaderProgram* program = nullptr; // points to the address of the shader program, does not own program
             // render target should never edit program, only read from it
+
+        FrameBuffer frameBuffer;
     };
 
 
@@ -108,6 +117,8 @@ namespace LGDL
         void DrawGeometryBatch(const GeometryBatch& batch);
         void SetState(int target, int layer);
         void SortCommands();
+        void AddRenderTarget(int targetID, int programID, FrameBuffer buffer = {0, {0, 0, 0, 0}});
+        FrameBuffer CreateFrameBuffer(const Screen& screen);
 
         // DRAW (RendererDraw.cpp)
 
@@ -134,6 +145,8 @@ namespace LGDL
 
         void Write(const std::string& text, Vec2 pos, float size, Font& font, const Color& color);
         void Write(const std::string& text, Vec2 pos, float size, Font& font, const Color& color, const int anchor);
+
+        void AddInstance(const Transform& transform, const Color& color);
 
 
         //void DrawVector(const Vec2& position, const float angle, const float mag, const float& thickness, const Color& color);
