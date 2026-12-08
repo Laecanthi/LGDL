@@ -40,8 +40,8 @@ namespace LGDL
         
 
         glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        glEnable(GL_MULTISAMPLE);
+        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        //glEnable(GL_MULTISAMPLE);
         
 #if LGDL_GL_DEBUG
     #if defined(GL_DEBUG_OUTPUT)
@@ -174,6 +174,24 @@ namespace LGDL
         return {fbo, {texture, (int)screen.dimensions.x, (int)screen.dimensions.y, 4}};
     }
 
+    void Renderer::UpdateFrameBuffer(FrameBuffer& buffer, Screen& screen)
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, buffer.ID); // bind frame buffer
+
+        glBindTexture(GL_TEXTURE_2D, buffer.texture.ID); // bind texture
+
+        // update texture data
+        buffer.texture.width = screen.dimensions.x;
+        buffer.texture.height = screen.dimensions.y;
+
+        // regenerate texture
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, screen.dimensions.x, screen.dimensions.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, buffer.texture.ID, 0);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0); // bind default frame buffer
+    }
+
 
      void Renderer::UploadUniforms(ShaderProgram& shader, const Camera& cam, const Screen& screen)
      {
@@ -290,6 +308,13 @@ namespace LGDL
             glUseProgram(t.program->ID); // set shader per target
 
             glBindFramebuffer(GL_FRAMEBUFFER, t.frameBuffer.ID);
+
+            if(t.frameBuffer.ID == 0)
+            {
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            }else{
+                glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            }
 
             if(t.geometryBatch.vertices.size() != 0)
             {

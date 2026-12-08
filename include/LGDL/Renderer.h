@@ -119,6 +119,7 @@ namespace LGDL
         void SortCommands();
         void AddRenderTarget(int targetID, int programID, FrameBuffer buffer = {0, {0, 0, 0, 0}});
         FrameBuffer CreateFrameBuffer(const Screen& screen);
+        void UpdateFrameBuffer(FrameBuffer& buffer, Screen& screen);
 
         // DRAW (RendererDraw.cpp)
 
