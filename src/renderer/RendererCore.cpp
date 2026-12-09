@@ -502,13 +502,13 @@ namespace LGDL
         glBindVertexArray(batch.mesh.VAO);
         glBindBuffer(GL_ARRAY_BUFFER, instanceVBO);
 
-        if(shader.HasUniform(Uniform::Texture0))
+        /*if(shader.HasUniform(Uniform::Texture0))
         {
             glUniform1i(
                 shader.GetUniformLocation(Uniform::Texture0),
                 0
             );
-        }
+        }*/
         glActiveTexture(GL_TEXTURE0);
 
         glBindTexture(
