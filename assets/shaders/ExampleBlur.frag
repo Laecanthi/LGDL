@@ -5,6 +5,7 @@ in vec2 vUV;
 
 uniform sampler2D uTexture0;
 uniform vec2 uScreen;
+uniform vec2 uDir;
 
 out vec4 FragColor;
 
@@ -17,20 +18,17 @@ void main()
     float blurredAlpha = 0.0;
     float totalWeight = 0.0;
 
-    for (int y = -2; y <= 2; y++)
+    for (int i = -2; i <= 2; i++)
     {
-        for (int x = -2; x <= 2; x++)
-        {
-            float kernelWeight = gaussian[x + 2] * gaussian[y + 2];
-            vec4 tex = texture(
-                uTexture0,
-                vUV + vec2(float(x), float(y)) * texelSize
-            );
+        float kernelWeight = gaussian[i + 2];
+        vec4 tex = texture(
+            uTexture0,
+            vUV + uDir * vec2(float(i), float(i)) * texelSize
+        );
 
-            premultipliedRGB += tex.rgb * tex.a * kernelWeight;
-            blurredAlpha += tex.a * kernelWeight;
-            totalWeight += kernelWeight;
-        }
+        premultipliedRGB += tex.rgb * tex.a * kernelWeight;
+        blurredAlpha += tex.a * kernelWeight;
+        totalWeight += kernelWeight;
     }
 
     blurredAlpha /= totalWeight;

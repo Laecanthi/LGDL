@@ -8,6 +8,7 @@ namespace LGDL
     ShaderProgram CreateShaderProgram(
         const char* vertexPath,
         const char* fragmentPath,
-        std::vector<Uniform> uniforms
+        std::vector<Uniform> uniforms,
+        std::vector<UniformValue> values = {}
     );
 }

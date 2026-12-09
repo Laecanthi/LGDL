@@ -23,36 +23,17 @@ namespace LGDL
         int layer;
     };
 
+    // Uniforms are just strings, ex. "uView"
     using Uniform = const char*;
 
-    /*
-    enum class Uniform
-    {
-        View,
-        Screen,
-        Texture0
-    };
-
-    inline const char* UniformName(Uniform u) // THIS is the list of uniform enum -> names
-    {
-        //apparently the function wants a GLchar but that's undefined so uh I'll just use char and pray there's no errors
-
-        switch(u)
-        {
-            case Uniform::View:
-                return "uView";
-
-            case Uniform::Screen:
-                return "uScreen";
-
-            case Uniform::Texture0:
-                return "uTexture0";
-        }
-
-        return "";
-    }
-    */
-
+    // Allowed types
+    using UniformValue = std::variant<
+        int,
+        float,
+        Vec2,
+        Color, // equivelant to vec4
+        Mat3
+    >;
 
     struct ShaderProgram
     {
@@ -61,6 +42,8 @@ namespace LGDL
         std::unordered_map<Uniform, GLuint, CHash, CEqual> uniformLocations;
 
         std::vector<Uniform> uniforms; // this can just be a list, order doesn't actually matter since this is just for initialization
+
+        std::unordered_map<Uniform, UniformValue, CHash, CEqual> uniformValues; // for external uniforms
 
         GLuint GetUniformLocation(Uniform u) const
         {
@@ -124,6 +107,7 @@ namespace LGDL
         void AddRenderTarget(int targetID, int programID, FrameBuffer buffer = {0, {0, 0, 0, 0}});
         FrameBuffer CreateFrameBuffer(const Screen& screen);
         void UpdateFrameBuffer(FrameBuffer& buffer, Screen& screen);
+        void SetUniformValue(int programID, Uniform uniform, UniformValue value);
 
         // DRAW (RendererDraw.cpp)
 

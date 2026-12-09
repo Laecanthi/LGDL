@@ -244,8 +244,29 @@ namespace LGDL
 
                     break;
                 }
+
+                default: // checks for external value
+                {
+                    GLint loc = shader.GetUniformLocation(u);
+
+                    std::visit([loc](const auto& arg) {
+                        using T = std::decay_t<decltype(arg)>;
+                        if constexpr (std::is_same_v<T, int>)        glUniform1i(loc, arg);
+                        else if constexpr (std::is_same_v<T, float>) glUniform1f(loc, arg);
+                        else if constexpr (std::is_same_v<T, Vec2>) glUniform2f(loc, arg.x, arg.y);
+                        else if constexpr (std::is_same_v<T, Color>) glUniform4f(loc, arg.r, arg.g, arg.b, arg.a);
+                        else if constexpr (std::is_same_v<T, Mat3>) glUniformMatrix3fv(loc, 1, GL_TRUE, &arg.m[0][0]);
+                    }, shader.uniformValues.at(u));
+
+                    break;
+                }
             }
         }
+    }
+
+    void Renderer::SetUniformValue(int programID, Uniform uniform, UniformValue value)
+    {
+        shaderPrograms[programID].uniformValues[uniform] = value;
     }
 
     void Renderer::BeginFrame(const Camera& cam, const Screen& screen)

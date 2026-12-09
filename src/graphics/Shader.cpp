@@ -14,7 +14,8 @@ namespace LGDL
     ShaderProgram CreateShaderProgram(
         const char* vertexPath,
         const char* fragmentPath,
-        std::vector<Uniform> uniforms
+        std::vector<Uniform> uniforms,
+        std::vector<UniformValue> values
     )
     {
         // load shader files
@@ -110,13 +111,34 @@ namespace LGDL
         program.ID = shaderProgram;
         program.uniforms = uniforms;
 
-        for(Uniform u : program.uniforms)
+        if(values.size() == 0) // branch if no values are defined
         {
+            for(Uniform u : uniforms)
+            {
+                program.uniformLocations[u] =
+                glGetUniformLocation(
+                    program.ID,
+                    u
+                );
+            }
+
+            return program;
+        }
+
+        std::size_t count = std::min(uniforms.size(), values.size());
+        program.uniformValues.reserve(count);
+
+        for(std::size_t i = 0; i < count; ++i)
+        {
+            Uniform u = uniforms[i];
+
             program.uniformLocations[u] =
                 glGetUniformLocation(
                     program.ID,
                     u
                 );
+
+            program.uniformValues[u] = values[i];
         }
 
         return program;
