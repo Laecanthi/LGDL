@@ -115,7 +115,7 @@ namespace LGDL
             program.uniformLocations[u] =
                 glGetUniformLocation(
                     program.ID,
-                    UniformName(u)
+                    u
                 );
         }
 

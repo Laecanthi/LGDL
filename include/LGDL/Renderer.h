@@ -23,6 +23,9 @@ namespace LGDL
         int layer;
     };
 
+    using Uniform = const char*;
+
+    /*
     enum class Uniform
     {
         View,
@@ -48,13 +51,14 @@ namespace LGDL
 
         return "";
     }
+    */
 
 
     struct ShaderProgram
     {
         GLuint ID;
 
-        std::unordered_map<Uniform, GLuint> uniformLocations;
+        std::unordered_map<Uniform, GLuint, CHash, CEqual> uniformLocations;
 
         std::vector<Uniform> uniforms; // this can just be a list, order doesn't actually matter since this is just for initialization
 

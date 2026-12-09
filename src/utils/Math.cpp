@@ -178,7 +178,7 @@ namespace LGDL
 
     Vec2 Polar(float angle, float mag)
     {
-        return {cos(angle) * mag, sin(angle) * mag};
+        return {cosf(angle) * mag, sinf(angle) * mag};
     }
 
     float DistanceSquared(Vec2 a, Vec2 b)

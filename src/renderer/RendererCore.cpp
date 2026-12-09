@@ -105,25 +105,25 @@ namespace LGDL
         shaderPrograms.emplace(0, CreateShaderProgram(
             "shaders/PrimitiveWorld.vert",
             "shaders/Primitive.frag",
-            {Uniform::View}
+            {"uView"}
         ));
 
         shaderPrograms.emplace(1, CreateShaderProgram(
             "shaders/PrimitiveUI.vert",
             "shaders/Primitive.frag",
-            {Uniform::Screen}
+            {"uScreen"}
         ));
 
         shaderPrograms.emplace(2, CreateShaderProgram(
             "shaders/PrimitiveInstanceWorld.vert",
             "shaders/PrimitiveTexture.frag",
-            {Uniform::View, Uniform::Texture0}
+            {"uView", "uTexture0"}
         ));
 
         shaderPrograms.emplace(3, CreateShaderProgram(
             "shaders/PrimitiveInstanceUI.vert",
             "shaders/PrimitiveTexture.frag",
-            {Uniform::Screen, Uniform::Texture0}
+            {"uScreen", "uTexture0"}
         ));
 
 
@@ -199,9 +199,9 @@ namespace LGDL
 
         for(Uniform u : shader.uniforms)
         {
-            switch(u)
+            switch(c_hash(u))
             {
-                case Uniform::View:
+                case "uView"_lgdl:
                 {
                     Mat3 view = Multiply(
                         Scale({
@@ -215,7 +215,7 @@ namespace LGDL
                     );
 
                     glUniformMatrix3fv(
-                        shader.GetUniformLocation(Uniform::View),
+                        shader.GetUniformLocation("uView"),
                         1,
                         GL_TRUE,
                         &view.m[0][0]
@@ -224,10 +224,10 @@ namespace LGDL
                     break;
                 }
 
-                case Uniform::Screen:
+                case "uScreen"_lgdl:
                 {
                     glUniform2f(
-                        shader.GetUniformLocation(Uniform::Screen),
+                        shader.GetUniformLocation("uScreen"),
                         screen.dimensions.x,
                         screen.dimensions.y
                     );
@@ -235,10 +235,10 @@ namespace LGDL
                     break;
                 }
 
-                case Uniform::Texture0:
+                case "uTexture0"_lgdl:
                 {
                     glUniform1i(
-                        shader.GetUniformLocation(Uniform::Texture0),
+                        shader.GetUniformLocation("uTexture0"),
                         0
                     );
 
