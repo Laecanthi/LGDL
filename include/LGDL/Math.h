@@ -42,6 +42,8 @@ namespace LGDL
 
     // Vec2
 
+    /*
+
     Vec2 operator+(const Vec2& a, const Vec2& b);
     Vec2& operator+=(Vec2& a, const Vec2& b);
 
@@ -50,6 +52,8 @@ namespace LGDL
     Vec2 operator*(const Vec2& v, float s);
     Vec2 operator*(const Vec2& a, const Vec2& b);
     Vec2 operator/(Vec2 v, float s);
+
+    */
 
     float VMag(const Vec2& v);
 

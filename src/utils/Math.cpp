@@ -113,6 +113,8 @@ namespace LGDL
 
     // Vec2
 
+    /*
+
     Vec2 operator+(const Vec2& a, const Vec2& b)
     {
         Vec2 r;
@@ -165,6 +167,8 @@ namespace LGDL
     {
         return { v.x / s, v.y / s };
     }
+
+    */
 
     float VMag(const Vec2& v)
     {

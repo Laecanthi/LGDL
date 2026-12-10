@@ -24,6 +24,8 @@ static void GLDebugCallback(GLenum source, GLenum type, GLuint id, GLenum severi
 }
 #endif
 
+static_assert(std::is_same_v<LGDL::GLuint, ::GLuint>);
+
 namespace LGDL
 {
     void Renderer::Initialize()
@@ -304,8 +306,11 @@ namespace LGDL
 
                 glClear(GL_COLOR_BUFFER_BIT);
             }
+        }
 
-            UploadUniforms(*t.program, cam, screen);
+        for(auto pair : shaderPrograms) // upload the uniforms for all shaders
+        {
+            UploadUniforms(pair.second, cam, screen);
         }
     }
 
@@ -663,5 +668,17 @@ namespace LGDL
 
 
         }
+    }
+
+    void Renderer::SortRenderTargets()
+    {
+        std::stable_sort(
+                renderOrder.begin(),
+                renderOrder.end(),
+                [](int a, int b)
+                {
+                    return a < b;
+                }
+        );
     }
 }

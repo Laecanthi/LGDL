@@ -39,18 +39,18 @@ namespace LGDL
     {
         GLuint ID;
 
-        std::unordered_map<Uniform, GLuint, CHash, CEqual> uniformLocations;
+        std::unordered_map<std::string_view, GLuint> uniformLocations;
 
         std::vector<Uniform> uniforms; // this can just be a list, order doesn't actually matter since this is just for initialization
 
-        std::unordered_map<Uniform, UniformValue, CHash, CEqual> uniformValues; // for external uniforms
+        std::unordered_map<std::string_view, UniformValue> uniformValues; // for external uniforms
 
-        GLuint GetUniformLocation(Uniform u) const
+        [[nodiscard]] GLuint GetUniformLocation(std::string_view u) const
         {
-            return uniformLocations.at(u);
+            return uniformLocations.at(u); // if a uniform cannot be found, that is a bug
         }
 
-        bool HasUniform(Uniform u) const
+        [[nodiscard]] bool HasUniform(std::string_view u) const
         {
             return uniformLocations.contains(u);
         }
@@ -81,7 +81,7 @@ namespace LGDL
         InstanceBatch instanceBatch;
             // requires a Mesh (mesh), Texture (texture), and list of InstanceData (instances)
 
-        ShaderProgram* program = nullptr; // points to the address of the shader program, does not own program
+        const ShaderProgram* program = nullptr; // points to the address of the shader program, does not own program
             // render target should never edit program, only read from it
 
         FrameBuffer frameBuffer;
@@ -104,8 +104,9 @@ namespace LGDL
         void DrawGeometryBatch(const GeometryBatch& batch);
         void SetState(int target, int layer);
         void SortCommands();
+        void SortRenderTargets();
         void AddRenderTarget(int targetID, int programID, FrameBuffer buffer = {0, {0, 0, 0, 0}});
-        FrameBuffer CreateFrameBuffer(const Screen& screen);
+        [[nodiscard]] FrameBuffer CreateFrameBuffer(const Screen& screen);
         void UpdateFrameBuffer(FrameBuffer& buffer, Screen& screen);
         void SetUniformValue(int programID, Uniform uniform, UniformValue value);
 
