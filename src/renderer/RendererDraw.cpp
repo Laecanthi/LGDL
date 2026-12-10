@@ -27,7 +27,7 @@ namespace LGDL
         geometryBatch.vertices.push_back(Vertex(v3));
     }*/
 
-    void Renderer::DrawRect(const Transform& transform, const Color& color)
+    void Renderer::DrawRect(const Transform& transform, Color color)
     {
         VertexMesh rect = geometryCache.rect;
         
@@ -36,7 +36,7 @@ namespace LGDL
         DrawMesh(rect);
     }
 
-    void Renderer::DrawRect(const Vec2& pos, const Vec2& size, const Color& color) // draws rect from bottom left corner rather than center
+    void Renderer::DrawRect(Vec2 pos, Vec2 size, Color color) // draws rect from bottom left corner rather than center
     {
         VertexMesh rect = geometryCache.rect;
 
@@ -55,7 +55,7 @@ namespace LGDL
         DrawMesh(rect);
     }
 
-    void Renderer::DrawTriangle(const Transform& transform, const Color& color)
+    void Renderer::DrawTriangle(const Transform& transform, Color color)
     {
         VertexMesh triangle = geometryCache.triangle;
 
@@ -70,7 +70,7 @@ namespace LGDL
         DrawMesh(triangle);
     }
 
-    void Renderer::DrawCircle(int res, const Transform& transform, const Color& color)
+    void Renderer::DrawCircle(int res, const Transform& transform, Color color)
     {
         auto it = geometryCache.circles.find(res);
 
@@ -97,7 +97,7 @@ namespace LGDL
         }
     }
 
-    void Renderer::DrawArc(int res, float startAngle, float endAngle, const Transform& transform, const Color& color)
+    void Renderer::DrawArc(int res, float startAngle, float endAngle, const Transform& transform, Color color)
     {
         VertexMesh arc = PrimitiveArc(res, startAngle, endAngle);
 
@@ -106,7 +106,7 @@ namespace LGDL
         DrawMesh(arc);
     }
 
-    void Renderer::DrawLineArc(int res, float thickness, float startAngle, float endAngle, const Transform& transform, const Color& color)
+    void Renderer::DrawLineArc(int res, float thickness, float startAngle, float endAngle, const Transform& transform, Color color)
     {
         VertexMesh arc = PrimitiveLineArc(res, thickness, startAngle, endAngle);
 
@@ -130,7 +130,7 @@ namespace LGDL
 
     */
 
-    void Renderer::DrawLine(const Vec2& start, const Vec2& end, const float& thickness, const Color& color)
+    void Renderer::DrawLine(Vec2 start,  Vec2 end, float thickness, Color color)
     {
         Transform transform;
 
@@ -138,22 +138,22 @@ namespace LGDL
 
         transform.position = start + (delta * 0.5);
 
-        transform.scale.x = VMag(delta);
+        transform.scale.x = delta.Mag();
 
         transform.scale.y = thickness;
 
-        transform.rotation = VDir(delta);
+        transform.rotation = delta.Dir();
 
         DrawRect(transform, color);
     }
 
-    void Renderer::DrawVector(const Vec2& position, const Vec2& vector, const float& thickness, const Color& color)
+    void Renderer::DrawVector(Vec2 position, Vec2 vector, float thickness, Color color)
     {
         Vec2 end = position + vector;
 
         //std::cout << end.x << "," << end.y << "\n";
 
-        float mag = VMag(vector);
+        float mag = vector.Mag();
         
         // ratio of line to head
         float ratio = 0.92f;
@@ -170,26 +170,26 @@ namespace LGDL
 
         transform.position = end;
         transform.scale = {mag * (1 - ratio), head * thickness};
-        transform.rotation = VDir(vector);
+        transform.rotation = vector.Dir();
 
         DrawTriangle(transform, color);
     }
 
-    void Renderer::DrawVectorRef(const Vec2& position, const Vec2& vector, const float& ref, const float& thickness, const Color& color)
+    void Renderer::DrawVectorRef(Vec2 position, Vec2 vector, float ref, float thickness, Color color)
     {
         // ratio of vector to reference
         float ratio = 0.4f;
 
-        float size = VMag(vector) * ratio;
+        float size = vector.Mag() * ratio;
 
-        size = min(max(size, 0.1), VMag(vector));
+        size = min(max(size, 0.1), vector.Mag());
 
         Transform transform;
         transform.position = position;
         transform.scale = {size, size};
         transform.rotation = 0;
 
-        DrawLineArc(50, thickness / size, ref, VDir(vector), transform, color);
+        DrawLineArc(50, thickness / size, ref, vector.Dir(), transform, color);
 
         float referenceSize = size / 5;
 
@@ -198,14 +198,14 @@ namespace LGDL
         DrawLine(reference - Polar(ref, referenceSize + thickness), reference + Polar(ref, referenceSize), thickness, color);
     }
 
-    void Renderer::DrawRefVector(const Vec2& position, const Vec2& vector, const float& ref, const float& thickness, const Color& color)
+    void Renderer::DrawRefVector(Vec2 position, Vec2 vector, float ref, float thickness, Color color)
     {
         DrawVectorRef(position, vector, ref, thickness, color);
 
         DrawVector(position, vector, thickness, color);
     }
 
-    void Renderer::Write(const std::string& text, Vec2 pos, float size, Font& font, const Color& color)
+    void Renderer::Write(const std::string& text, Vec2 pos, float size, const Font& font, Color color)
     {
         Vec2 penPosition = pos;
 
@@ -213,7 +213,7 @@ namespace LGDL
         
         for(char c : text)
         {
-            Glyph glyph = font.glyphs[static_cast<int>(c)];
+            Glyph glyph = font.glyphs.at(static_cast<int>(c));
 
             InstanceData instance;
 
@@ -260,14 +260,14 @@ namespace LGDL
         #endif
     }
 
-    void Renderer::Write(const std::string& text, Vec2 pos, float size, Font& font, const Color& color, const int anchor)
+    void Renderer::Write(const std::string& text, Vec2 pos, float size, const Font& font, Color color, int anchor)
     {
         float width = 0;
         float height = 0;
 
         for(char c : text)
         {
-            Glyph glyph = font.glyphs[static_cast<int>(c)];
+            Glyph glyph = font.glyphs.at(static_cast<int>(c));
 
             width += glyph.advance / font.defaultFontSize * size;
             //height = std::max(height, glyph.size.y);
@@ -330,7 +330,7 @@ namespace LGDL
         Write(text, pos + offset, size, font, color);
     }
 
-    void Renderer::AddInstance(const Transform& transform, const Color& color)
+    void Renderer::AddInstance(const Transform& transform, Color color)
     {
         InstanceData instance;
 

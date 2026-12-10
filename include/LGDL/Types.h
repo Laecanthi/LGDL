@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <vector>
 #include <cstring>
+#include <cmath>
 
 namespace LGDL
 {
@@ -77,6 +78,29 @@ namespace LGDL
         }
 
         bool operator==(const Vec2&) const = default;
+
+        // functions
+
+        float Mag()
+        {
+            return hypot(x, y);
+        }
+
+        float Dir()
+        {
+            return atan2(y, x);
+        }
+
+        /*Vec2 Polar(float angle, float mag)
+        {
+            return {cosf(angle) * mag, sinf(angle) * mag};
+        }*/
+
+        [[nodiscard]] friend constexpr float DistanceSquared(Vec2 a, Vec2 b) noexcept {
+            float dx = a.x - b.x;
+            float dy = a.y - b.y;
+            return dx * dx + dy * dy;
+        }
     };
 
     struct Mat3

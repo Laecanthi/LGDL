@@ -168,7 +168,7 @@ namespace LGDL
         return { v.x / s, v.y / s };
     }
 
-    */
+    
 
     float VMag(const Vec2& v)
     {
@@ -180,15 +180,17 @@ namespace LGDL
         return atan2(v.y, v.x);
     }
 
-    Vec2 Polar(float angle, float mag)
-    {
-        return {cosf(angle) * mag, sinf(angle) * mag};
-    }
-
     float DistanceSquared(Vec2 a, Vec2 b)
     {
         float dx = a.x - b.x;
         float dy = a.y - b.y;
         return dx * dx + dy * dy;
+    }
+
+    */
+
+    Vec2 Polar(float angle, float mag)
+    {
+        return {cosf(angle) * mag, sinf(angle) * mag};
     }
 }
