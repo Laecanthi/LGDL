@@ -33,7 +33,7 @@ namespace LGDL
         //rectBatch.mesh = UploadMesh(CreateRectangleMesh()); // creates the rectangle mesh
         //triBatch.mesh = UploadMesh(CreateTriangleMesh()); // creates the triangle mesh
 
-        SetState(0,0);
+        SetState(ID{0},ID{0});
 
         /*renderOrder.push_back(0); // world
         renderOrder.push_back(5); // world text
@@ -104,29 +104,29 @@ namespace LGDL
         //AttributeSetup(triBatch);
 
         // create shader program
-        shaderPrograms.emplace(0, CreateShaderProgram(
+        shaderPrograms[ID{0}] = CreateShaderProgram(
             "shaders/PrimitiveWorld.vert",
             "shaders/Primitive.frag",
             {"uView"}
-        ));
+        );
 
-        shaderPrograms.emplace(1, CreateShaderProgram(
+        shaderPrograms[ID{1}] = CreateShaderProgram(
             "shaders/PrimitiveUI.vert",
             "shaders/Primitive.frag",
             {"uScreen"}
-        ));
+        );
 
-        shaderPrograms.emplace(2, CreateShaderProgram(
+        shaderPrograms[ID{2}] = CreateShaderProgram(
             "shaders/PrimitiveInstanceWorld.vert",
             "shaders/PrimitiveTexture.frag",
             {"uView", "uTexture0"}
-        ));
+        );
 
-        shaderPrograms.emplace(3, CreateShaderProgram(
+        shaderPrograms[ID{3}] = CreateShaderProgram(
             "shaders/PrimitiveInstanceUI.vert",
             "shaders/PrimitiveTexture.frag",
             {"uScreen", "uTexture0"}
-        ));
+        );
 
 
         /*renderTargets[0].program = &shaderPrograms[0];
@@ -134,13 +134,13 @@ namespace LGDL
         renderTargets[5].program = &shaderPrograms[2];
         renderTargets[15].program = &shaderPrograms[3];*/
 
-        AddRenderTarget(0, 0);
-        AddRenderTarget(10, 1);
-        AddRenderTarget(5, 2);
-        AddRenderTarget(15, 3);
+        AddRenderTarget(ID{0}, ID{0});
+        AddRenderTarget(ID{10}, ID{1});
+        AddRenderTarget(ID{5}, ID{2});
+        AddRenderTarget(ID{15}, ID{3});
     }
 
-    void Renderer::AddRenderTarget(int targetID, int programID, FrameBuffer buffer)
+    void Renderer::AddRenderTarget(ID targetID, ID programID, FrameBuffer buffer)
     {
         //renderOrder.push_back(targetID);
         
@@ -148,7 +148,7 @@ namespace LGDL
         // for now, the default instanceBatch mesh is a primitive. This can be overwritten later.
         renderTargets[targetID].instanceBatch.mesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
         InstancedAttributeSetup(renderTargets[targetID].instanceBatch);
-        renderTargets[targetID].program = &shaderPrograms[programID];
+        renderTargets[targetID].programID = programID;
         renderTargets[targetID].frameBuffer = buffer;
     }
 
@@ -173,7 +173,7 @@ namespace LGDL
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0); // bind default frame buffer
 
-        return {fbo, {texture, (int)screen.dimensions.x, (int)screen.dimensions.y, 4}};
+        return {FrameBufferID{fbo}, {texture, (int)screen.dimensions.x, (int)screen.dimensions.y, 4}};
     }
 
     void Renderer::UpdateFrameBuffer(FrameBuffer& buffer, Screen& screen)
@@ -194,7 +194,7 @@ namespace LGDL
         glBindFramebuffer(GL_FRAMEBUFFER, 0); // bind default frame buffer
     }
 
-    void Renderer::SetUniformValue(int programID, Uniform uniform, UniformValue value)
+    void Renderer::SetUniformValue(ID programID, Uniform uniform, UniformValue value)
     {
         shaderPrograms[programID].uniformValues[uniform] = value;
     }
@@ -217,7 +217,7 @@ namespace LGDL
         {
             //RenderTarget& t = renderTargets[target];
 
-            if(t.program == nullptr)
+            if(t.programID == -1)
             {
                 std::cout << "Render target "
                         << id
@@ -261,7 +261,9 @@ namespace LGDL
         {
             //RenderTarget& t = renderTargets[target];
 
-            glUseProgram(t.program->ID); // set shader per target
+            ShaderProgram program = shaderPrograms[t.programID];
+
+            glUseProgram(program.ID); // set shader per target
 
             glBindFramebuffer(GL_FRAMEBUFFER, t.frameBuffer.ID);
 
@@ -278,7 +280,7 @@ namespace LGDL
             }
             if(t.instanceBatch.instances.size() != 0)
             {
-                DrawInstanceBatch(t.instanceBatch, *t.program);
+                DrawInstanceBatch(t.instanceBatch, program);
             }
             
 
@@ -315,7 +317,7 @@ namespace LGDL
         //triBatch.instances.clear();
     }
 
-    void Renderer::SetState(int target, int layer)
+    void Renderer::SetState(ID target, ID layer)
     {
         drawState.target = target;
         drawState.layer = layer;

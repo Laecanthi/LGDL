@@ -6,10 +6,54 @@
 #include <vector>
 #include <cstring>
 #include <cmath>
+#include <type_traits>
 
 namespace LGDL
 {
-    using GLuint = unsigned int;
+    // not strong so that OpenGL can use it normally
+    using GLuint = std::uint32_t;
+    using GLint = std::int32_t;
+
+    // Strong types:
+    
+    //enum class ID : int {}; // generic ID type that is used widely within LGDL
+
+    template <typename T, typename Tag> // phantom tag ensures different tags can't implicitly convert between each other
+    struct StrongType {
+        T value{};
+
+        StrongType() = default;
+
+        // Explicit construction from type T
+        explicit constexpr StrongType(T v) : value(v) {}
+
+        // Implicit conversion back to type T
+        constexpr operator T() const noexcept { return value; }
+
+        // Allows assignment from type T to this, but not from other tags
+        template <typename U, typename = std::enable_if_t<std::is_same_v<std::decay_t<U>, T>>>
+        constexpr StrongType& operator=(U&& raw_val) noexcept {
+            value = std::forward<U>(raw_val);
+            return *this;
+        }
+
+        // allow comparison of same tag
+        friend constexpr bool operator==(StrongType, StrongType) = default;
+
+        // poison comparison between different tags
+        template <typename OtherTag>
+        friend constexpr bool operator==(StrongType, StrongType<T, OtherTag>) = delete;
+    };
+
+    using ID = StrongType<int, struct GenericIDTag>;
+
+    // different IDs for OpenGL that must not be confused with each other or the generic ID type but must be read by OpenGL
+    
+    using ShaderProgramID = StrongType<GLuint, struct ShaderProgramIDTag>;
+    using UniformID = StrongType<GLint, struct UniformIDTag>;
+    using FrameBufferID = StrongType<GLuint, struct FrameBufferIDTag>;
+
+
     
     struct Vec2
     {

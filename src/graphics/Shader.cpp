@@ -133,10 +133,10 @@ namespace LGDL
             Uniform u = uniforms[i];
 
             program.uniformLocations[u] =
-                glGetUniformLocation(
-                    program.ID,
-                    u
-                );
+            glGetUniformLocation(
+                program.ID,
+                u
+            );
 
             program.uniformValues[u] = values[i];
         }

@@ -20,8 +20,8 @@ namespace LGDL
 
     struct DrawState
     {
-        int target;
-        int layer;
+        ID target;
+        ID layer;
     };
 
     // Uniforms are just strings, ex. "uView"
@@ -38,15 +38,15 @@ namespace LGDL
 
     struct ShaderProgram
     {
-        GLuint ID;
+        ShaderProgramID ID;
 
-        std::unordered_map<std::string_view, GLuint> uniformLocations;
+        std::unordered_map<std::string_view, UniformID> uniformLocations;
 
         std::vector<Uniform> uniforms; // this can just be a list, order doesn't actually matter since this is just for initialization
 
         std::unordered_map<std::string_view, UniformValue> uniformValues; // for external uniforms
 
-        [[nodiscard]] GLuint GetUniformLocation(std::string_view u) const
+        [[nodiscard]] UniformID GetUniformLocation(std::string_view u) const
         {
             return uniformLocations.at(u); // if a uniform cannot be found, that is a bug
         }
@@ -59,7 +59,7 @@ namespace LGDL
 
     struct FrameBuffer
     {
-        GLuint ID;
+        FrameBufferID ID;
 
         Texture texture;
     };
@@ -82,7 +82,7 @@ namespace LGDL
         InstanceBatch instanceBatch;
             // requires a Mesh (mesh), Texture (texture), and list of InstanceData (instances)
 
-        const ShaderProgram* program = nullptr; // points to the address of the shader program, does not own program
+        ID programID = ID{-1}; // ID of shader in shaderPrograms, not to be confused with the ShaderProgramID
             // render target should never edit program, only read from it
 
         FrameBuffer frameBuffer;
@@ -102,13 +102,13 @@ namespace LGDL
         void Flush();
 
         // other funcs
-        void SetState(int target, int layer);
+        void SetState(ID target, ID layer);
         void SortCommands();
         //void SortRenderTargets();
-        void AddRenderTarget(int targetID, int programID, FrameBuffer buffer = {0, {0, 0, 0, 0}});
+        void AddRenderTarget(ID targetID, ID programID, FrameBuffer buffer = {FrameBufferID{0}, {0, 0, 0, 0}});
         [[nodiscard]] FrameBuffer CreateFrameBuffer(const Screen& screen); // note: FrameBuffers will be part of the renderer soon
         void UpdateFrameBuffer(FrameBuffer& buffer, Screen& screen);
-        void SetUniformValue(int programID, Uniform uniform, UniformValue value);
+        void SetUniformValue(ID programID, Uniform uniform, UniformValue value);
 
         // DRAW (RendererDraw.cpp)
         // all draw calls
@@ -145,8 +145,8 @@ namespace LGDL
 
         // note: these should be made private soon
 
-        std::flat_map<int, RenderTarget> renderTargets;
-        std::unordered_map<int, ShaderProgram> shaderPrograms;
+        std::flat_map<ID, RenderTarget> renderTargets;
+        std::flat_map<ID, ShaderProgram> shaderPrograms; // must have positive IDs
 
     private:
 
