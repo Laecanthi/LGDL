@@ -30,6 +30,7 @@ namespace LGDL
 {
     void Renderer::Initialize()
     {
+
         //rectBatch.mesh = UploadMesh(CreateRectangleMesh()); // creates the rectangle mesh
         //triBatch.mesh = UploadMesh(CreateTriangleMesh()); // creates the triangle mesh
 

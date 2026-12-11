@@ -15,8 +15,6 @@ namespace LGDL
     using GLint = std::int32_t;
 
     // Strong types:
-    
-    //enum class ID : int {}; // generic ID type that is used widely within LGDL
 
     template <typename T, typename Tag> // phantom tag ensures different tags can't implicitly convert between each other
     struct StrongType {
@@ -30,19 +28,20 @@ namespace LGDL
         // Implicit conversion back to type T
         constexpr operator T() const noexcept { return value; }
 
-        // Allows assignment from type T to this, but not from other tags
-        template <typename U, typename = std::enable_if_t<std::is_same_v<std::decay_t<U>, T>>>
-        constexpr StrongType& operator=(U&& raw_val) noexcept {
-            value = std::forward<U>(raw_val);
-            return *this;
-        }
+        // poisons all other tags
+        template <typename U, typename OtherTag>
+        requires (!std::is_same_v<Tag, OtherTag>)
+        StrongType(StrongType<U, OtherTag>) = delete;
 
-        // allow comparison of same tag
-        friend constexpr bool operator==(StrongType, StrongType) = default;
+        // allow operators of same tag
+        friend constexpr auto operator<=>(StrongType<T, Tag>, StrongType<T, Tag>) = default;
 
-        // poison comparison between different tags
-        template <typename OtherTag>
-        friend constexpr bool operator==(StrongType, StrongType<T, OtherTag>) = delete;
+        [[nodiscard]] friend constexpr StrongType<T, Tag> operator+(StrongType<T, Tag> a, StrongType<T, Tag> b) noexcept {return StrongType<T, Tag>{a.value + b.value};};
+        [[nodiscard]] friend constexpr StrongType<T, Tag> operator-(StrongType<T, Tag> a, StrongType<T, Tag> b) noexcept {return StrongType<T, Tag>{a.value - b.value};};
+
+        [[nodiscard]] friend constexpr StrongType<T, Tag>& operator++(StrongType<T, Tag>& x) noexcept {++x.value;return StrongType<T, Tag>{x.value};};
+        [[nodiscard]] friend constexpr StrongType<T, Tag>& operator--(StrongType<T, Tag>& x) noexcept {--x.value;return StrongType<T, Tag>{x.value};};
+
     };
 
     using ID = StrongType<int, struct GenericIDTag>;
@@ -52,7 +51,6 @@ namespace LGDL
     using ShaderProgramID = StrongType<GLuint, struct ShaderProgramIDTag>;
     using UniformID = StrongType<GLint, struct UniformIDTag>;
     using FrameBufferID = StrongType<GLuint, struct FrameBufferIDTag>;
-
 
     
     struct Vec2

@@ -8,6 +8,7 @@
 #include <sstream>
 #include <string>
 #include <iostream>
+#include <utility>
 
 namespace LGDL
 {
@@ -108,18 +109,18 @@ namespace LGDL
 
         ShaderProgram program;
 
-        program.ID = shaderProgram;
+        program.ID = ShaderProgramID{shaderProgram};
         program.uniforms = uniforms;
 
         if(values.size() == 0) // branch if no values are defined
         {
             for(Uniform u : uniforms)
             {
-                program.uniformLocations[u] =
+                program.uniformLocations[u] = UniformID{
                 glGetUniformLocation(
                     program.ID,
                     u
-                );
+                )};
             }
 
             return program;
@@ -132,11 +133,11 @@ namespace LGDL
         {
             Uniform u = uniforms[i];
 
-            program.uniformLocations[u] =
+            program.uniformLocations[u] = UniformID{
             glGetUniformLocation(
                 program.ID,
                 u
-            );
+            )};
 
             program.uniformValues[u] = values[i];
         }
