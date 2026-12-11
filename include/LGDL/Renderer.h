@@ -3,6 +3,7 @@
 #include <vector>
 #include <unordered_map>
 #include <variant>
+#include <flat_map>
 //#include <deque>
 
 #include <LGDL/Mesh.h>
@@ -103,20 +104,11 @@ namespace LGDL
         // other funcs
         void SetState(int target, int layer);
         void SortCommands();
-        void SortRenderTargets();
+        //void SortRenderTargets();
         void AddRenderTarget(int targetID, int programID, FrameBuffer buffer = {0, {0, 0, 0, 0}});
         [[nodiscard]] FrameBuffer CreateFrameBuffer(const Screen& screen); // note: FrameBuffers will be part of the renderer soon
         void UpdateFrameBuffer(FrameBuffer& buffer, Screen& screen);
         void SetUniformValue(int programID, Uniform uniform, UniformValue value);
-
-        // INTERNAL (RendererInternal.cpp)
-        // not used by user
-
-        void InstancedAttributeSetup(const InstanceBatch& batch);
-        void AttributeSetup(GeometryBatch& batch);
-        void UploadUniforms(ShaderProgram& shader, const Camera& cam, const Screen& screen);
-        void DrawInstanceBatch(const InstanceBatch& batch, const ShaderProgram& shader);
-        void DrawGeometryBatch(const GeometryBatch& batch);
 
         // DRAW (RendererDraw.cpp)
         // all draw calls
@@ -153,10 +145,19 @@ namespace LGDL
 
         // note: these should be made private soon
 
-        std::unordered_map<int, RenderTarget> renderTargets;
+        std::flat_map<int, RenderTarget> renderTargets;
         std::unordered_map<int, ShaderProgram> shaderPrograms;
 
     private:
+
+        // INTERNAL (RendererInternal.cpp)
+        // not used by user
+
+        void InstancedAttributeSetup(const InstanceBatch& batch);
+        void AttributeSetup(GeometryBatch& batch);
+        void UploadUniforms(ShaderProgram& shader, const Camera& cam, const Screen& screen);
+        void DrawInstanceBatch(const InstanceBatch& batch, const ShaderProgram& shader);
+        void DrawGeometryBatch(const GeometryBatch& batch);
 
         DrawState drawState;
 
@@ -164,6 +165,6 @@ namespace LGDL
         
         GLuint instanceVBO;
 
-        std::vector<int> renderOrder; // the order that the render targets are drawn, often is sorted
+        //std::vector<int> renderOrder; // the order that the render targets are drawn, often is sorted
     };
 }

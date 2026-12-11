@@ -142,7 +142,7 @@ namespace LGDL
 
     void Renderer::AddRenderTarget(int targetID, int programID, FrameBuffer buffer)
     {
-        renderOrder.push_back(targetID);
+        //renderOrder.push_back(targetID);
         
         AttributeSetup(renderTargets[targetID].geometryBatch);
         // for now, the default instanceBatch mesh is a primitive. This can be overwritten later.
@@ -212,14 +212,15 @@ namespace LGDL
 
         glClear(GL_COLOR_BUFFER_BIT);
 
-        for(int target : renderOrder)
+        //for(int target : renderOrder)
+        for(const auto& [id, t] : renderTargets)
         {
-            RenderTarget& t = renderTargets[target];
+            //RenderTarget& t = renderTargets[target];
 
             if(t.program == nullptr)
             {
                 std::cout << "Render target "
-                        << target
+                        << id
                         << " has no shader program!\n";
                 continue;
             }
@@ -255,9 +256,10 @@ namespace LGDL
 
         SortCommands();
 
-        for(int target : renderOrder)
+        //for(int target : renderOrder)
+        for(const auto& [id, t] : renderTargets)
         {
-            RenderTarget& t = renderTargets[target];
+            //RenderTarget& t = renderTargets[target];
 
             glUseProgram(t.program->ID); // set shader per target
 
@@ -321,9 +323,9 @@ namespace LGDL
 
     void Renderer::SortCommands()
     {
-        for(auto& pair : renderTargets)
+        for(const auto& [id, target] : renderTargets)
         {
-            RenderTarget& target = pair.second;
+            //RenderTarget& target = pair.second;
 
             // sort commands by layer
             std::stable_sort(
@@ -380,7 +382,7 @@ namespace LGDL
         }
     }
 
-    void Renderer::SortRenderTargets()
+    /*void Renderer::SortRenderTargets()
     {
         std::stable_sort(
                 renderOrder.begin(),
@@ -390,5 +392,5 @@ namespace LGDL
                     return a < b;
                 }
         );
-    }
+    }*/
 }
