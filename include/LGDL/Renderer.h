@@ -1,10 +1,6 @@
 #pragma once
 
-#include <vector>
-#include <unordered_map>
-#include <variant>
 #include <flat_map>
-//#include <deque>
 
 #include <LGDL/Mesh.h>
 #include <LGDL/Types.h>
@@ -12,86 +8,18 @@
 #include <LGDL/Camera.h>
 #include <LGDL/Glyphs.h>
 
+// renderer specific types
+#include <LGDL/RendererTypes.h>
+
 namespace LGDL
 {
-
-    // STRUCTS: The structs that go here in Renderer.h either are GLAD specific or Renderer specific
-        // Anything that may be needed to be used for non renderer purposes (say, in Mesh.h) do not belong here
-
-    struct DrawState
-    {
-        ID target;
-        ID layer;
-    };
-
-    // Uniforms are just strings, ex. "uView"
-    using Uniform = const char*;
-
-    // Allowed types
-    using UniformValue = std::variant<
-        int,
-        float,
-        Vec2,
-        Color, // equivelant to vec4
-        Mat3
-    >;
-
-    struct ShaderProgram
-    {
-        ShaderProgramID ID;
-
-        std::unordered_map<std::string_view, UniformID> uniformLocations;
-
-        std::vector<Uniform> uniforms; // this can just be a list, order doesn't actually matter since this is just for initialization
-
-        std::unordered_map<std::string_view, UniformValue> uniformValues; // for external uniforms
-
-        [[nodiscard]] UniformID GetUniformLocation(std::string_view u) const
-        {
-            return uniformLocations.at(u); // if a uniform cannot be found, that is a bug
-        }
-
-        [[nodiscard]] bool HasUniform(std::string_view u) const
-        {
-            return uniformLocations.contains(u);
-        }
-    };
-
-    struct FrameBuffer
-    {
-        FrameBufferID ID;
-
-        Texture texture;
-    };
-
-    struct RenderTarget
-    {
-        std::vector<RenderCommand> commands; // RenderCommand is an std::varient
-            // can be either a DrawCommand (goes into geometryBatch)
-                // draw commands must be flattened before going into the batch
-            // or InstanceData (goes into instanceBatch)
-                // instance data can go directly into the batch
-
-        // note: I could probably make the batches also a varient, because of how shaders get assigned there can't be both anyways
-            // for now, they will stay seperate. However; things will break if attempting to use both batch types in the same target
-            // because of that, it probably wouldn't be a bad idea to clarify what type of batch each RenderTarget uses
-
-        GeometryBatch geometryBatch;
-            // requires a VBO, VAO, and a list of Vertex (vertices)
-
-        InstanceBatch instanceBatch;
-            // requires a Mesh (mesh), Texture (texture), and list of InstanceData (instances)
-
-        ID programID = ID{-1}; // ID of shader in shaderPrograms, not to be confused with the ShaderProgramID
-            // render target should never edit program, only read from it
-
-        FrameBuffer frameBuffer;
-    };
-
-
     class Renderer /******************************* RENDERER CLASS *******************************************/
     {
     public:
+
+        //Renderer(const Renderer&) = delete;
+        //Renderer& operator=(const Renderer&) = delete;
+        //~Renderer();
 
         // CORE (RendererCore.cpp)
         // used by user
@@ -103,18 +31,34 @@ namespace LGDL
 
         // other funcs
         void SetState(ID target, ID layer);
-        void SortCommands();
-        //void SortRenderTargets();
-        void AddRenderTarget(ID targetID, ID programID, FrameBuffer buffer = {FrameBufferID{0}, {0, 0, 0, 0}});
-        [[nodiscard]] FrameBuffer CreateFrameBuffer(const Screen& screen); // note: FrameBuffers will be part of the renderer soon
-        void UpdateFrameBuffer(FrameBuffer& buffer, Screen& screen);
+        
+        
+        void UpdateFrameBuffer(ID bufferID, Screen& screen);
         void SetUniformValue(ID programID, Uniform uniform, UniformValue value);
+
+        // Add and Create
+            // "Create" also adds, it just means that GL resources are being created
+
+        void AddRenderTarget(ID targetID, ID programID, ID bufferID = ID{0});
+        void AddTextureToInstanceBatch(ID targetID, ID textureID);
+
+        void CreateShaderProgram(ID programID, const char* vertexPath, const char* fragmentPath, std::vector<Uniform> uniforms, std::vector<UniformValue> values = {});
+        void CreateTexture(ID textureID, const std::string& relativePath);
+        void CreateFrameBuffer(ID bufferID, ID textureID, const Screen& screen);
+
+        // Getters
+
+        Texture& GetTexture(ID textureID);
 
         // DRAW (RendererDraw.cpp)
         // all draw calls
 
+        // generic
+
         void DrawMesh(const VertexMesh& mesh);
         void PushTriangle(Vec2 v1, Vec2 v2, Vec2 v3);
+
+        // shapes
 
         void DrawRect(const Transform& transform, Color color);
         void DrawRect(Vec2 pos, Vec2 size, Color color);
@@ -132,21 +76,16 @@ namespace LGDL
         void DrawVectorRef(Vec2 position, Vec2 vector, float ref, float thickness, Color color);
         void DrawRefVector(Vec2 position, Vec2 vector, float ref, float thickness, Color color);
 
-            // (text)
+        // text
 
         void Write(const std::string& text, Vec2 pos, float size, const Font& font, Color color);
         void Write(const std::string& text, Vec2 pos, float size, const Font& font, Color color, int anchor);
 
+        // instances
+
         void AddInstance(const Transform& transform, Color color);
 
-
-        //void DrawVector(const Vec2& position, const float angle, const float mag, const float& thickness, const Color& color);
-
-
         // note: these should be made private soon
-
-        std::flat_map<ID, RenderTarget> renderTargets;
-        std::flat_map<ID, ShaderProgram> shaderPrograms; // must have positive IDs
 
     private:
 
@@ -158,13 +97,17 @@ namespace LGDL
         void UploadUniforms(ShaderProgram& shader, const Camera& cam, const Screen& screen);
         void DrawInstanceBatch(const InstanceBatch& batch, const ShaderProgram& shader);
         void DrawGeometryBatch(const GeometryBatch& batch);
+        void SortCommands();
+
+        // class variables
+
+        std::flat_map<ID, RenderTarget> renderTargets;
+        std::flat_map<ID, ShaderProgram> shaderPrograms; // must have positive IDs
+        std::flat_map<ID, FrameBuffer> frameBuffers;
+        std::flat_map<ID, Texture> textures;
 
         DrawState drawState;
-
         GeometryCache geometryCache;
-        
         GLuint instanceVBO;
-
-        //std::vector<int> renderOrder; // the order that the render targets are drawn, often is sorted
     };
 }

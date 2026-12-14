@@ -239,7 +239,7 @@ namespace LGDL
 
         glBindTexture(
             GL_TEXTURE_2D,
-            batch.texture.ID
+            textures[batch.textureID].textureID
         );
         
 

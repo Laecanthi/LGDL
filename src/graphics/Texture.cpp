@@ -33,9 +33,13 @@ namespace LGDL
         }
 
         // create texture
-        glGenTextures(1, &texture.ID);
 
-        glBindTexture(GL_TEXTURE_2D, texture.ID);
+        GLuint texID;
+        glGenTextures(1, &texID);
+
+        texture.textureID = TextureID{texID};
+
+        glBindTexture(GL_TEXTURE_2D, texture.textureID);
 
         // texture settings
         glTexParameteri(

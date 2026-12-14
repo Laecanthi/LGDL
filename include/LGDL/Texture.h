@@ -2,11 +2,13 @@
 
 #include <string>
 
+#include <LGDL/Types.h>
+
 namespace LGDL
 {
     struct Texture
     {
-        unsigned int ID;
+        TextureID textureID;
 
         int width;
         int height;

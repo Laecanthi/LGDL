@@ -62,7 +62,7 @@ namespace LGDL
         Mesh mesh;
         std::vector<InstanceData> instances;
         
-        Texture texture;
+        ID textureID; // ID of texture in textures of Renderer, not the TextureID.
     };
 
     struct GeometryBatch

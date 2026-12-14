@@ -32,6 +32,7 @@ add_library(LGDL
     src/graphics/Texture.cpp
     thirdparty/stb/stb_image.cpp
     src/renderer/RendererInternal.cpp
+    include/LGDL/RendererTypes.h
 )
 
 target_include_directories(LGDL PUBLIC

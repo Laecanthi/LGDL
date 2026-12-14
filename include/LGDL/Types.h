@@ -51,6 +51,7 @@ namespace LGDL
     using ShaderProgramID = StrongType<GLuint, struct ShaderProgramIDTag>;
     using UniformID = StrongType<GLint, struct UniformIDTag>;
     using FrameBufferID = StrongType<GLuint, struct FrameBufferIDTag>;
+    using TextureID = StrongType<GLuint, struct TextureIDTag>;
 
     
     struct Vec2

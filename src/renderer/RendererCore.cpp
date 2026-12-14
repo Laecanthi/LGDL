@@ -105,25 +105,25 @@ namespace LGDL
         //AttributeSetup(triBatch);
 
         // create shader program
-        shaderPrograms[ID{0}] = CreateShaderProgram(
+        CreateShaderProgram(ID{0},
             "shaders/PrimitiveWorld.vert",
             "shaders/Primitive.frag",
             {"uView"}
         );
 
-        shaderPrograms[ID{1}] = CreateShaderProgram(
+        CreateShaderProgram(ID{1},
             "shaders/PrimitiveUI.vert",
             "shaders/Primitive.frag",
             {"uScreen"}
         );
 
-        shaderPrograms[ID{2}] = CreateShaderProgram(
+        CreateShaderProgram(ID{2},
             "shaders/PrimitiveInstanceWorld.vert",
             "shaders/PrimitiveTexture.frag",
             {"uView", "uTexture0"}
         );
 
-        shaderPrograms[ID{3}] = CreateShaderProgram(
+        CreateShaderProgram(ID{3},
             "shaders/PrimitiveInstanceUI.vert",
             "shaders/PrimitiveTexture.frag",
             {"uScreen", "uTexture0"}
@@ -135,13 +135,15 @@ namespace LGDL
         renderTargets[5].program = &shaderPrograms[2];
         renderTargets[15].program = &shaderPrograms[3];*/
 
+        frameBuffers[ID{0}] = {FrameBufferID{0}, ID{0}};
+
         AddRenderTarget(ID{0}, ID{0});
         AddRenderTarget(ID{10}, ID{1});
         AddRenderTarget(ID{5}, ID{2});
         AddRenderTarget(ID{15}, ID{3});
     }
 
-    void Renderer::AddRenderTarget(ID targetID, ID programID, FrameBuffer buffer)
+    void Renderer::AddRenderTarget(ID targetID, ID programID, ID bufferID)
     {
         //renderOrder.push_back(targetID);
         
@@ -150,14 +152,36 @@ namespace LGDL
         renderTargets[targetID].instanceBatch.mesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
         InstancedAttributeSetup(renderTargets[targetID].instanceBatch);
         renderTargets[targetID].programID = programID;
-        renderTargets[targetID].frameBuffer = buffer;
+        renderTargets[targetID].bufferID = bufferID;
     }
 
-    FrameBuffer Renderer::CreateFrameBuffer(const Screen& screen)
+    void Renderer::AddTextureToInstanceBatch(ID targetID, ID textureID)
+    {
+        renderTargets[targetID].instanceBatch.textureID = textureID;
+    }
+
+    void Renderer::CreateShaderProgram(ID programID, const char* vertexPath, const char* fragmentPath, std::vector<Uniform> uniforms, std::vector<UniformValue> values)
+    {
+        shaderPrograms[programID] = LGDL::CreateShaderProgram( //awkward that it's named the same thing, but it's okay :)
+            vertexPath,
+            fragmentPath,
+            uniforms,
+            values
+        );
+    }
+
+    void Renderer::CreateTexture(ID textureID, const std::string& relativePath)
+    {
+        textures[textureID] = LoadTexture(relativePath);
+    }
+
+    void Renderer::CreateFrameBuffer(ID bufferID, ID textureID, const Screen& screen)
     {
         GLuint fbo;
         glGenFramebuffers(1, &fbo);
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+
+        if(textures.contains(textureID)) return;
 
         GLuint texture;
         glGenTextures(1, &texture);
@@ -174,25 +198,33 @@ namespace LGDL
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0); // bind default frame buffer
 
-        return {FrameBufferID{fbo}, {texture, (int)screen.dimensions.x, (int)screen.dimensions.y, 4}};
+        textures[textureID] = {TextureID{texture}, (int)screen.dimensions.x, (int)screen.dimensions.y, 4};
+
+        frameBuffers[bufferID] = {FrameBufferID{fbo}, textureID};
     }
 
-    void Renderer::UpdateFrameBuffer(FrameBuffer& buffer, Screen& screen)
+    void Renderer::UpdateFrameBuffer(ID bufferID, Screen& screen)
     {
-        glBindFramebuffer(GL_FRAMEBUFFER, buffer.ID); // bind frame buffer
 
-        glBindTexture(GL_TEXTURE_2D, buffer.texture.ID); // bind texture
+        glBindFramebuffer(GL_FRAMEBUFFER, frameBuffers[bufferID].bufferID); // bind frame buffer
+
+        glBindTexture(GL_TEXTURE_2D, textures[frameBuffers[bufferID].textureID].textureID); // bind texture
 
         // update texture data
-        buffer.texture.width = screen.dimensions.x;
-        buffer.texture.height = screen.dimensions.y;
+        textures[frameBuffers[bufferID].textureID].width = screen.dimensions.x;
+        textures[frameBuffers[bufferID].textureID].height = screen.dimensions.y;
 
         // regenerate texture
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, screen.dimensions.x, screen.dimensions.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
     
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, buffer.texture.ID, 0);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textures[frameBuffers[bufferID].textureID].textureID, 0);
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0); // bind default frame buffer
+    }
+
+    Texture& Renderer::GetTexture(ID textureID)
+    {
+        return textures[textureID];
     }
 
     void Renderer::SetUniformValue(ID programID, Uniform uniform, UniformValue value)
@@ -226,9 +258,9 @@ namespace LGDL
                 continue;
             }
 
-            if(t.frameBuffer.ID != 0)
+            if(frameBuffers[t.bufferID].bufferID != 0)
             {
-                glBindFramebuffer(GL_FRAMEBUFFER, t.frameBuffer.ID);
+                glBindFramebuffer(GL_FRAMEBUFFER, frameBuffers[t.bufferID].bufferID);
 
                 glClearColor(
                     0,0,0,0
@@ -266,9 +298,9 @@ namespace LGDL
 
             glUseProgram(program.ID); // set shader per target
 
-            glBindFramebuffer(GL_FRAMEBUFFER, t.frameBuffer.ID);
+            glBindFramebuffer(GL_FRAMEBUFFER, frameBuffers[t.bufferID].bufferID);
 
-            if(t.frameBuffer.ID == 0)
+            if(frameBuffers[t.bufferID].bufferID == 0)
             {
                 glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
             }else{
