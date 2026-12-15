@@ -23,6 +23,7 @@ add_library(LGDL
     src/core/LGDL.cpp
     src/renderer/RendererCore.cpp
     src/renderer/RendererDraw.cpp
+    src/renderer/RendererInternal.cpp
     src/graphics/Mesh.cpp
     src/graphics/Shader.cpp
     src/graphics/Primitive.cpp
@@ -31,8 +32,6 @@ add_library(LGDL
     src/utils/Math.cpp
     src/graphics/Texture.cpp
     thirdparty/stb/stb_image.cpp
-    src/renderer/RendererInternal.cpp
-    include/LGDL/RendererTypes.h
 )
 
 target_include_directories(LGDL PUBLIC

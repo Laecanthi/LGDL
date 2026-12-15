@@ -17,6 +17,7 @@ namespace LGDL
     {
     public:
 
+        //RAII commented out since Renderer will just die with the context
         //Renderer(const Renderer&) = delete;
         //Renderer& operator=(const Renderer&) = delete;
         //~Renderer();
@@ -25,7 +26,7 @@ namespace LGDL
         // used by user
 
         // main funcs
-        void Initialize();
+        void Initialize(const Screen& screen);
         void BeginFrame(const Camera& cam, const Screen& screen);
         void Flush();
 
@@ -39,7 +40,7 @@ namespace LGDL
         // Add and Create
             // "Create" also adds, it just means that GL resources are being created
 
-        void AddRenderTarget(ID targetID, ID programID, ID bufferID = ID{0});
+        void AddRenderTarget(ID targetID, ID programID, ID bufferID = ID{0}, ID PPpassID = ID{-1});
         void AddTextureToInstanceBatch(ID targetID, ID textureID);
 
         void CreateShaderProgram(ID programID, const char* vertexPath, const char* fragmentPath, std::vector<Uniform> uniforms, std::vector<UniformValue> values = {});
@@ -49,6 +50,7 @@ namespace LGDL
         // Getters
 
         Texture& GetTexture(ID textureID);
+        Font& GetFont(ID fontID);
 
         // DRAW (RendererDraw.cpp)
         // all draw calls
@@ -97,14 +99,59 @@ namespace LGDL
         void UploadUniforms(ShaderProgram& shader, const Camera& cam, const Screen& screen);
         void DrawInstanceBatch(const InstanceBatch& batch, const ShaderProgram& shader);
         void DrawGeometryBatch(const GeometryBatch& batch);
+        void ApplyPostProcessingPass(const PostProcessingPass& pass);
         void SortCommands();
 
         // class variables
 
+            /*
+                * 0: World
+                * 5: World Text
+                * 10: UI
+                * 15: UI Text
+            */
         std::flat_map<ID, RenderTarget> renderTargets;
+            
+            /*
+                * -1: none
+                * 0: Primitive World
+                * 1: Primitive UI
+                * 2: Primitive Instance World
+                * 3: Primitive Instance UI
+                * 4: Default Post Processing
+            */
         std::flat_map<ID, ShaderProgram> shaderPrograms; // must have positive IDs
+        
+            /*
+                * 0: default
+                * 1: Default Ping
+                * 2: Default Pong
+                * 3:
+            */
         std::flat_map<ID, FrameBuffer> frameBuffers;
+            
+            /*
+                * 0: Roboto (default font 0)
+                * 1: Latin Modern Math (default font 1)
+                * 2: Default Ping
+                * 3: Default Pong
+            */
         std::flat_map<ID, Texture> textures;
+
+            /*
+                * 0: Roboto (default font 0)
+                * 1: Latin Modern Math (default Font 1)
+                * 
+            */
+        std::flat_map<ID, Font> fonts;
+        
+            /*
+                * -1: none
+                * 0: Default Blur
+                * 
+            */
+        std::flat_map<ID, PostProcessingPass> PPpasses; // must have positive IDs
+            
 
         DrawState drawState;
         GeometryCache geometryCache;

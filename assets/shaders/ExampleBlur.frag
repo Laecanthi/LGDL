@@ -1,6 +1,5 @@
 #version 330 core
 
-in vec4 vColor;
 in vec2 vUV;
 
 uniform sampler2D uTexture0;
@@ -39,4 +38,6 @@ void main()
         finalRGB = premultipliedRGB / blurredAlpha;
 
     FragColor = vec4(finalRGB, blurredAlpha);
+
+    //FragColor = vec4(vUV, 0, 1);
 }

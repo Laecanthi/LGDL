@@ -302,4 +302,93 @@ namespace LGDL
 
         //std::cout << batch.vertices.size() << "\n";
     }
+
+    void Renderer::ApplyPostProcessingPass(const PostProcessingPass& pass)
+    {
+        FrameBuffer ping = frameBuffers[pass.pingBufferID];
+        FrameBuffer pong = frameBuffers[pass.pongBufferID];
+
+        std::size_t uniformCount = pass.uniforms.size();
+
+        Mesh mesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
+
+        glBindVertexArray(mesh.VAO);
+        glBindBuffer(GL_ARRAY_BUFFER, mesh.VBO);
+
+        glUseProgram(shaderPrograms[pass.programID].ID);
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        //glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+
+        for(int iter = pass.iterations; iter >= 0; --iter)
+        {
+            for(std::size_t i = 0; i < uniformCount; ++i)
+            {
+                GLint loc = glGetUniformLocation(shaderPrograms[pass.programID].ID, pass.uniforms[i]);
+
+                std::visit([loc](const auto& arg) {
+                    using T = std::decay_t<decltype(arg)>;
+                    if constexpr (std::is_same_v<T, int>)        glUniform1i(loc, arg);
+                    else if constexpr (std::is_same_v<T, float>) glUniform1f(loc, arg);
+                    else if constexpr (std::is_same_v<T, Vec2>) glUniform2f(loc, arg.x, arg.y);
+                    else if constexpr (std::is_same_v<T, Color>) glUniform4f(loc, arg.r, arg.g, arg.b, arg.a);
+                    else if constexpr (std::is_same_v<T, Mat3>) glUniformMatrix3fv(loc, 1, GL_TRUE, &arg.m[0][0]);
+                }, pass.pingUniformValues[i]);
+            }
+
+            glBindFramebuffer(GL_FRAMEBUFFER, pong.bufferID);
+            //glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+            
+            glClearColor(
+                0,0,0,0
+            );
+
+            glClear(GL_COLOR_BUFFER_BIT);
+            
+
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(
+                GL_TEXTURE_2D,
+                textures[ping.textureID].textureID
+            );
+
+            glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
+
+            for(std::size_t i = 0; i < uniformCount; ++i)
+            {
+                GLint loc = glGetUniformLocation(shaderPrograms[pass.programID].ID, pass.uniforms[i]);
+
+                std::visit([loc](const auto& arg) {
+                    using T = std::decay_t<decltype(arg)>;
+                    if constexpr (std::is_same_v<T, int>)        glUniform1i(loc, arg);
+                    else if constexpr (std::is_same_v<T, float>) glUniform1f(loc, arg);
+                    else if constexpr (std::is_same_v<T, Vec2>) glUniform2f(loc, arg.x, arg.y);
+                    else if constexpr (std::is_same_v<T, Color>) glUniform4f(loc, arg.r, arg.g, arg.b, arg.a);
+                    else if constexpr (std::is_same_v<T, Mat3>) glUniformMatrix3fv(loc, 1, GL_TRUE, &arg.m[0][0]);
+                }, pass.pongUniformValues[i]);
+            }
+
+            if(iter>0)
+            {
+                glBindFramebuffer(GL_FRAMEBUFFER, ping.bufferID);
+
+                glClearColor(
+                    0,0,0,0
+                );
+                glClear(GL_COLOR_BUFFER_BIT);
+                
+            }else{
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            }
+
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(
+                GL_TEXTURE_2D,
+                textures[pong.textureID].textureID
+            );
+
+            glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
+        }
+    }
 }

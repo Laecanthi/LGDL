@@ -5,6 +5,7 @@
 #include <variant>
 
 #include <LGDL/Types.h>
+#include <LGDL/Graphics.h>
 
 // STRUCTS: The structs that go here in Renderer.h either are GLAD specific or Renderer specific
 // Anything that may be needed to be used for non renderer purposes (say, in Mesh.h) does not belong here
@@ -65,6 +66,24 @@ namespace LGDL
         ID textureID;
     };
 
+    struct PostProcessingPass
+    {
+        ID programID;
+
+        int iterations; // one ping and one pong is a single iteration
+
+        ID pingBufferID;
+        ID pongBufferID;
+
+        std::vector<Uniform> uniforms;
+        std::vector<UniformValue> pingUniformValues;
+        std::vector<UniformValue> pongUniformValues;
+
+        //ID inputTextureID; // no input texture ID, ping will always start by reading from the pong texture
+        //ID outputTextureID; // for now, no output texture ID, 
+            //it will always bind the default buffer at the end, drawing that way
+    };
+
     struct RenderTarget
     {
         std::vector<RenderCommand> commands; // RenderCommand is an std::varient
@@ -87,5 +106,7 @@ namespace LGDL
             // render target should never edit program, only read from it
 
         ID bufferID = ID{0};
+
+        ID PPpassID = ID{-1}; // -1 means none
     };
 }

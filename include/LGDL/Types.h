@@ -48,10 +48,10 @@ namespace LGDL
 
     // different IDs for OpenGL that must not be confused with each other or the generic ID type but must be read by OpenGL
     
-    using ShaderProgramID = StrongType<GLuint, struct ShaderProgramIDTag>;
-    using UniformID = StrongType<GLint, struct UniformIDTag>;
-    using FrameBufferID = StrongType<GLuint, struct FrameBufferIDTag>;
-    using TextureID = StrongType<GLuint, struct TextureIDTag>;
+    using ShaderProgramID = StrongType<GLuint, struct ShaderProgramIDTag>; // 0 = bad
+    using UniformID = StrongType<GLint, struct UniformIDTag>; // -1 = bad
+    using FrameBufferID = StrongType<GLuint, struct FrameBufferIDTag>; // 0 = default
+    using TextureID = StrongType<GLuint, struct TextureIDTag>; // 0 = null texture
 
     
     struct Vec2

@@ -28,18 +28,10 @@ static_assert(std::is_same_v<LGDL::GLuint, ::GLuint>);
 
 namespace LGDL
 {
-    void Renderer::Initialize()
+    void Renderer::Initialize(const Screen& screen)
     {
 
-        //rectBatch.mesh = UploadMesh(CreateRectangleMesh()); // creates the rectangle mesh
-        //triBatch.mesh = UploadMesh(CreateTriangleMesh()); // creates the triangle mesh
-
         SetState(ID{0},ID{0});
-
-        /*renderOrder.push_back(0); // world
-        renderOrder.push_back(5); // world text
-        renderOrder.push_back(10); // ui
-        renderOrder.push_back(15); // ui text */
         
 
         glEnable(GL_BLEND);
@@ -78,32 +70,6 @@ namespace LGDL
         geometryCache.circles[100] =  CalculateAndApplyUVs(PrimitiveCircle(100));
 
 
-        // setup attributes
-        /*for(int target : renderOrder)
-        {
-            AttributeSetup(renderTargets[target].geometryBatch);
-
-            // for now, the default instanceBatch mesh is a primitive. This can be overwritten later.
-
-            renderTargets[target].instanceBatch.mesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
-            InstancedAttributeSetup(renderTargets[target].instanceBatch);
-        }*/
-
-        // sprite setup
-
-        //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        //renderTargets[5].instanceBatch.texture = LoadTexture("fonts/Roboto/Roboto Bitmap.png");
-        //renderTargets[15].instanceBatch.texture = LoadTexture("fonts/Roboto/Roboto Bitmap.png");
-
-        //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        //AttributeSetup(worldBatch);
-        //AttributeSetup(rectBatch);
-        //AttributeSetup(triBatch);
-
         // create shader program
         CreateShaderProgram(ID{0},
             "shaders/PrimitiveWorld.vert",
@@ -129,21 +95,44 @@ namespace LGDL
             {"uScreen", "uTexture0"}
         );
 
-
-        /*renderTargets[0].program = &shaderPrograms[0];
-        renderTargets[10].program = &shaderPrograms[1];
-        renderTargets[5].program = &shaderPrograms[2];
-        renderTargets[15].program = &shaderPrograms[3];*/
+        CreateShaderProgram(ID{4},
+            "shaders/PrimitiveScreen.vert",
+            "shaders/ExampleBlur.frag",
+            {"uScreen", "uTexture0", "uDir"},
+            {0, 0, Vec2(0, 1)}
+        );
 
         frameBuffers[ID{0}] = {FrameBufferID{0}, ID{0}};
+        CreateFrameBuffer(ID{1}, ID{2}, screen);
+        CreateFrameBuffer(ID{2}, ID{3}, screen);
 
         AddRenderTarget(ID{0}, ID{0});
         AddRenderTarget(ID{10}, ID{1});
         AddRenderTarget(ID{5}, ID{2});
         AddRenderTarget(ID{15}, ID{3});
+
+        // default PPpass
+
+        PPpasses[ID{0}] = {ID{4},
+                           6,
+                           ID{1}, ID{2},
+                           {"uDir"}, {Vec2(0,1)}, {Vec2(1,0)}};
+
+        
+
+        // default fonts
+
+        CreateTexture(ID{0}, "fonts/Roboto/Roboto.png");
+        CreateTexture(ID{1}, "fonts/LatinModernMath/LatinModernMath.png");
+
+        fonts[ID{0}] = CreateFont("fonts/Roboto/Roboto.json", textures[ID{0}]);
+        fonts[ID{1}] = CreateFont("fonts/LatinModernMath/LatinModernMath.json", textures[ID{1}]);
+
+        AddTextureToInstanceBatch(ID{5}, ID{1});
+        AddTextureToInstanceBatch(ID{10}, ID{0});
     }
 
-    void Renderer::AddRenderTarget(ID targetID, ID programID, ID bufferID)
+    void Renderer::AddRenderTarget(ID targetID, ID programID, ID bufferID, ID PPpassID)
     {
         //renderOrder.push_back(targetID);
         
@@ -153,6 +142,7 @@ namespace LGDL
         InstancedAttributeSetup(renderTargets[targetID].instanceBatch);
         renderTargets[targetID].programID = programID;
         renderTargets[targetID].bufferID = bufferID;
+        renderTargets[targetID].PPpassID = PPpassID;
     }
 
     void Renderer::AddTextureToInstanceBatch(ID targetID, ID textureID)
@@ -227,6 +217,11 @@ namespace LGDL
         return textures[textureID];
     }
 
+    Font& Renderer::GetFont(ID fontID)
+    {
+        return fonts[fontID];
+    }
+
     void Renderer::SetUniformValue(ID programID, Uniform uniform, UniformValue value)
     {
         shaderPrograms[programID].uniformValues[uniform] = value;
@@ -246,6 +241,7 @@ namespace LGDL
         glClear(GL_COLOR_BUFFER_BIT);
 
         //for(int target : renderOrder)
+        /*
         for(const auto& [id, t] : renderTargets)
         {
             //RenderTarget& t = renderTargets[target];
@@ -257,10 +253,14 @@ namespace LGDL
                         << " has no shader program!\n";
                 continue;
             }
+        }
+        */
 
-            if(frameBuffers[t.bufferID].bufferID != 0)
+        for(const auto& [id, b] : frameBuffers) // clear all framebuffers
             {
-                glBindFramebuffer(GL_FRAMEBUFFER, frameBuffers[t.bufferID].bufferID);
+                if(id == 0) continue;
+
+                glBindFramebuffer(GL_FRAMEBUFFER, b.bufferID);
 
                 glClearColor(
                     0,0,0,0
@@ -268,11 +268,10 @@ namespace LGDL
 
                 glClear(GL_COLOR_BUFFER_BIT);
             }
-        }
 
-        for(auto pair : shaderPrograms) // upload the uniforms for all shaders
+        for(const auto& [id, p] : shaderPrograms) // upload the uniforms for all shaders
         {
-            UploadUniforms(pair.second, cam, screen);
+            UploadUniforms(p, cam, screen);
         }
     }
 
@@ -332,6 +331,12 @@ namespace LGDL
                 std::cerr << "[GL FBO STATUS] " << status << " on target " << target << "\n";
             }
 #endif
+
+            if(t.PPpassID != -1)
+            {
+                ApplyPostProcessingPass(PPpasses[t.PPpassID]);
+            }
+
 
             //std::cout << t.commands.size() << ", " << t.geometryBatch.vertices.size() << "\n";
         }
