@@ -1,6 +1,10 @@
 #include <LGDL/LGDLCore.h>
 
 #include <glad/glad.h>
+#include <GLFW/glfw3.h>
+
+#include <iostream>
+#include <fstream>
 
 namespace LGDL
 {
@@ -21,13 +25,55 @@ namespace LGDL
         return g_ResourcePath + "/" + relativePath;
     }
 
-    bool Initialize(void* procLoader)
-    {
-        return gladLoadGLLoader((GLADloadproc)procLoader);
-    }
-
     void SetViewport(int width, int height)
     {
         glViewport(0, 0, width, height);
+    }
+
+    InitData Initialize(int width, int height)
+    {
+        float widthf = static_cast<float>(width);
+        float heightf = static_cast<float>(height);
+        InitData d = {false, nullptr, Renderer{}, Camera{{0.0f, 0.0f}, 1.0f, widthf/heightf}, Screen{widthf, heightf}};
+
+        if (!glfwInit())
+        {
+            std::cerr << "Failed to initialize GLFW." << std::endl;
+            return d;
+        }
+
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
+        glfwWindowHint(GLFW_SAMPLES, 4);
+
+        GLFWwindow* window = glfwCreateWindow(width, height, "HydraulicSim", nullptr, nullptr);
+        if (!window)
+        {
+            std::cerr << "Failed to create GLFW window." << std::endl;
+            glfwTerminate();
+            return d;
+        }
+
+        glfwMakeContextCurrent(window);
+        glfwSwapInterval(0);
+
+        if (!gladLoadGLLoader((GLADloadproc)(void*)glfwGetProcAddress))
+        {
+            std::cerr << "Failed to initialize LGDL." << std::endl;
+            glfwDestroyWindow(window);
+            glfwTerminate();
+            return d;
+        }
+
+        LGDL::SetResourcePath("assets");
+        LGDL::SetViewport(width, height);
+
+        d.renderer.Initialize(d.screen);
+        d.window = window;
+        d.success = true;
+
+        return d;
     }
 }

@@ -1,6 +1,9 @@
 #pragma once
 
+#include <LGDL/Renderer.h>
 #include <string>
+
+typedef struct GLFWwindow GLFWwindow;
 
 namespace LGDL
 {
@@ -9,7 +12,16 @@ namespace LGDL
 
     std::string ResolvePath(const std::string& relativePath);
 
-    bool Initialize(void* procLoader);
-
     void SetViewport(int width, int height);
+
+    struct InitData
+    {
+        bool success = false;
+        GLFWwindow* window = nullptr;
+        Renderer renderer;
+        Camera camera;
+        Screen screen;
+    };
+
+    InitData Initialize(int width, int height);
 }

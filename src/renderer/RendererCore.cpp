@@ -72,32 +72,32 @@ namespace LGDL
 
         // create shader program
         CreateShaderProgram(ID{0},
-            "shaders/PrimitiveWorld.vert",
-            "shaders/Primitive.frag",
+            "shaders/internal/PrimitiveWorld.vert",
+            "shaders/internal/Primitive.frag",
             {"uView"}
         );
 
         CreateShaderProgram(ID{1},
-            "shaders/PrimitiveUI.vert",
-            "shaders/Primitive.frag",
+            "shaders/internal/PrimitiveUI.vert",
+            "shaders/internal/Primitive.frag",
             {"uScreen"}
         );
 
         CreateShaderProgram(ID{2},
-            "shaders/PrimitiveInstanceWorld.vert",
-            "shaders/PrimitiveTexture.frag",
+            "shaders/internal/PrimitiveInstanceWorld.vert",
+            "shaders/internal/PrimitiveTexture.frag",
             {"uView", "uTexture0"}
         );
 
         CreateShaderProgram(ID{3},
-            "shaders/PrimitiveInstanceUI.vert",
-            "shaders/PrimitiveTexture.frag",
+            "shaders/internal/PrimitiveInstanceUI.vert",
+            "shaders/internal/PrimitiveTexture.frag",
             {"uScreen", "uTexture0"}
         );
 
         CreateShaderProgram(ID{4},
-            "shaders/PrimitiveScreen.vert",
-            "shaders/ExampleBlur.frag",
+            "shaders/internal/PrimitiveScreen.vert",
+            "shaders/internal/ExampleBlur.frag",
             {"uScreen", "uTexture0", "uDir"},
             {0, 0, Vec2(0, 1)}
         );
@@ -122,11 +122,11 @@ namespace LGDL
 
         // default fonts
 
-        CreateTexture(ID{0}, "fonts/Roboto/Roboto.png");
-        CreateTexture(ID{1}, "fonts/LatinModernMath/LatinModernMath.png");
+        CreateTexture(ID{0}, "fonts/internal/Roboto/Roboto.png");
+        CreateTexture(ID{1}, "fonts/internal/LatinModernMath/LatinModernMath.png");
 
-        fonts[ID{0}] = CreateFont("fonts/Roboto/Roboto.json", textures[ID{0}]);
-        fonts[ID{1}] = CreateFont("fonts/LatinModernMath/LatinModernMath.json", textures[ID{1}]);
+        fonts[ID{0}] = CreateFont("fonts/internal/Roboto/Roboto.json", textures[ID{0}]);
+        fonts[ID{1}] = CreateFont("fonts/internal/LatinModernMath/LatinModernMath.json", textures[ID{1}]);
 
         AddTextureToInstanceBatch(ID{5}, ID{1});
         AddTextureToInstanceBatch(ID{10}, ID{0});
