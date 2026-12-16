@@ -305,15 +305,15 @@ namespace LGDL
 
     void Renderer::ApplyPostProcessingPass(const PostProcessingPass& pass)
     {
-        FrameBuffer ping = frameBuffers[pass.pingBufferID];
-        FrameBuffer pong = frameBuffers[pass.pongBufferID];
+        FrameBuffer& ping = frameBuffers[pass.pingBufferID];
+        FrameBuffer& pong = frameBuffers[pass.pongBufferID];
 
         std::size_t uniformCount = pass.uniforms.size();
 
-        Mesh mesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
+        //Mesh mesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
 
-        glBindVertexArray(mesh.VAO);
-        glBindBuffer(GL_ARRAY_BUFFER, mesh.VBO);
+        glBindVertexArray(PPpassMesh.VAO);
+        glBindBuffer(GL_ARRAY_BUFFER, PPpassMesh.VBO);
 
         glUseProgram(shaderPrograms[pass.programID].ID);
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -352,7 +352,7 @@ namespace LGDL
                 textures[ping.textureID].textureID
             );
 
-            glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
+            glDrawArrays(GL_TRIANGLES, 0, PPpassMesh.vertexCount);
 
             for(std::size_t i = 0; i < uniformCount; ++i)
             {
@@ -388,7 +388,7 @@ namespace LGDL
                 textures[pong.textureID].textureID
             );
 
-            glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
+            glDrawArrays(GL_TRIANGLES, 0, PPpassMesh.vertexCount);
         }
     }
 }

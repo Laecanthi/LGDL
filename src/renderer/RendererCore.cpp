@@ -118,7 +118,7 @@ namespace LGDL
                            ID{1}, ID{2},
                            {"uDir"}, {Vec2(0,1)}, {Vec2(1,0)}};
 
-        
+        PPpassMesh = UploadMesh(CreateRect({0,1},{1,1},{0,0},{1,0}));
 
         // default fonts
 

@@ -156,5 +156,6 @@ namespace LGDL
         DrawState drawState;
         GeometryCache geometryCache;
         GLuint instanceVBO;
+        Mesh PPpassMesh;
     };
 }
