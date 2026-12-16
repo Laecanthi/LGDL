@@ -23,5 +23,12 @@ namespace LGDL
         Screen screen;
     };
 
-    InitData Initialize(int width, int height);
+    struct WindowConfig {
+        int width = 1280;
+        int height = 720;
+        const char* title = "LGDL";
+        bool vsync = true;
+    };
+
+    InitData Initialize(WindowConfig config);
 }

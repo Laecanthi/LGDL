@@ -30,10 +30,10 @@ namespace LGDL
         glViewport(0, 0, width, height);
     }
 
-    InitData Initialize(int width, int height)
+    InitData Initialize(WindowConfig config)
     {
-        float widthf = static_cast<float>(width);
-        float heightf = static_cast<float>(height);
+        float widthf = static_cast<float>(config.width);
+        float heightf = static_cast<float>(config.height);
         InitData d = {false, nullptr, Renderer{}, Camera{{0.0f, 0.0f}, 1.0f, widthf/heightf}, Screen{widthf, heightf}};
 
         if (!glfwInit())
@@ -48,7 +48,7 @@ namespace LGDL
 
         glfwWindowHint(GLFW_SAMPLES, 4);
 
-        GLFWwindow* window = glfwCreateWindow(width, height, "HydraulicSim", nullptr, nullptr);
+        GLFWwindow* window = glfwCreateWindow(config.width, config.height, config.title, nullptr, nullptr);
         if (!window)
         {
             std::cerr << "Failed to create GLFW window." << std::endl;
@@ -57,7 +57,7 @@ namespace LGDL
         }
 
         glfwMakeContextCurrent(window);
-        glfwSwapInterval(0);
+        glfwSwapInterval(config.vsync ? 1 : 0);
 
         if (!gladLoadGLLoader((GLADloadproc)(void*)glfwGetProcAddress))
         {
@@ -68,7 +68,7 @@ namespace LGDL
         }
 
         LGDL::SetResourcePath("assets");
-        LGDL::SetViewport(width, height);
+        LGDL::SetViewport(config.width, config.height);
 
         d.renderer.Initialize(d.screen);
         d.window = window;
