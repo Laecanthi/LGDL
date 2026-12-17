@@ -285,7 +285,7 @@ namespace LGDL
         #endif
     }
 
-    void Renderer::Write(const std::string& text, Vec2 pos, float size, const Font& font, Color color, int anchor)
+    void Renderer::Write(std::string text, Vec2 pos, float size, const Font& font, Color color, int anchor, float wrapWidth)
     {
         int lines = 0;
         float sizeRatio = size / font.defaultFontSize;
@@ -294,8 +294,9 @@ namespace LGDL
         float height = 0;
         Vec2 penPosition = {0, font.lineHeight * sizeRatio};
 
-        for(char c : text)
+        for(size_t i = 0; i < text.length(); ++i)
         {
+            char c = text[i];
             auto character = GetGlyph(font, static_cast<int>(c));
             Glyph glyph;
 
@@ -309,7 +310,8 @@ namespace LGDL
                         break;
                     case SpecialCharacter::NewLine:
                         ++lines;
-                        penPosition += Vec2{0, font.lineHeight * sizeRatio};
+                        penPosition.x = 0;
+                        penPosition.y += font.lineHeight * sizeRatio;
                         break;
                 }
             }
@@ -317,11 +319,22 @@ namespace LGDL
             if(glyph.pos != Vec2{-1, -1})
             {
                 penPosition.x += glyph.advance * sizeRatio;
-                width = std::max(width, penPosition.x);
+
+                if(wrapWidth != -1 && penPosition.x > wrapWidth)
+                [[unlikely]] {
+                    text.insert(i, "\n");
+                    ++lines;
+                    penPosition.x = 0;
+                    penPosition.y += font.lineHeight * sizeRatio;
+                }else [[likely]] {
+                    width = std::max(width, penPosition.x);
+                }
             }
         }
 
         height = penPosition.y;
+
+        if(wrapWidth != -1) width = wrapWidth;
 
         // anchors:
 

@@ -81,7 +81,7 @@ namespace LGDL
         // text
 
         void Write(const std::string& text, Vec2 pos, float size, const Font& font, Color color);
-        void Write(const std::string& text, Vec2 pos, float size, const Font& font, Color color, int anchor);
+        void Write(std::string text, Vec2 pos, float size, const Font& font, Color color, int anchor, float wrapWidth = -1.0f);
 
         // instances
 
