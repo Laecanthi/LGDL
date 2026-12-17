@@ -5,13 +5,20 @@
 #include <LGDL/Texture.h>
 
 #include <unordered_map>
+#include <variant>
 
 
 namespace LGDL
 {
+    enum SpecialCharacter
+    {
+        Missing,
+        NewLine,
+    };
+
     struct Glyph
     {
-        Vec2 pos;
+        Vec2 pos = Vec2{-1, -1};
 
         Vec2 uvMin;
         Vec2 uvMax;
@@ -38,5 +45,5 @@ namespace LGDL
 
     Font CreateFont(const std::string& relativePath, const Texture& tex);
 
-    Glyph& GetGlyph(Font& font, int codepoint);
+    std::variant<Glyph, SpecialCharacter> GetGlyph(const Font& font, int codepoint);
 }

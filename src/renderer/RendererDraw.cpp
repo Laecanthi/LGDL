@@ -1,6 +1,7 @@
 #include <LGDL/Renderer.h>
 
 #include <iostream>
+#include <variant>
 
 #include <LGDL/Primitive.h>
 #include <LGDL/Shader.h>
@@ -209,35 +210,59 @@ namespace LGDL
     {
         Vec2 penPosition = pos;
 
-        penPosition += {0, font.lineHeight / font.defaultFontSize * size};
+        int lines = 0;
+        float sizeRatio = size / font.defaultFontSize;
+
+        penPosition += {0, font.lineHeight * sizeRatio};
         
         for(char c : text)
         {
-            Glyph glyph = font.glyphs.at(static_cast<int>(c));
+            auto character = GetGlyph(font, static_cast<int>(c));
+            Glyph glyph;
 
-            InstanceData instance;
+            if (Glyph* g = std::get_if<Glyph>(&character)) {
+                glyph = *g;
+            }else{
+                switch(std::get<SpecialCharacter>(character))
+                {
+                    case SpecialCharacter::Missing:
+                        glyph = font.glyphs.at('?');
+                        break;
+                    case SpecialCharacter::NewLine:
+                        ++lines;
+                        penPosition = pos + Vec2{0, (1 - lines) * font.lineHeight * sizeRatio};
+                        break;
+                }
+            }
 
-            instance.transform.position = penPosition;
-            instance.transform.position += {
-                (glyph.offset.x  / font.defaultFontSize) * size,
-                (-glyph.offset.y  / font.defaultFontSize) * size
-            };
+            if(glyph.pos != Vec2{-1, -1})
+            {
+                InstanceData instance;
 
-            instance.transform.scale = {
-                (glyph.size.x  / font.defaultFontSize) * size,
-                (-glyph.size.y  / font.defaultFontSize) * size
-            };
+                instance.transform.position = penPosition;
+                instance.transform.position += {
+                    glyph.offset.x * sizeRatio,
+                    -glyph.offset.y * sizeRatio
+                };
 
-            instance.transform.rotation = 0;
+                instance.transform.scale = {
+                    glyph.size.x * sizeRatio,
+                    -glyph.size.y * sizeRatio
+                };
 
-            instance.minUV = glyph.uvMin;
-            instance.maxUV = glyph.uvMax;
+                instance.transform.rotation = 0;
 
-            instance.color = color;
+                instance.minUV = glyph.uvMin;
+                instance.maxUV = glyph.uvMax;
 
-            renderTargets[drawState.target].instanceBatch.instances.push_back(instance);
+                instance.color = color;
 
-            penPosition.x += glyph.advance / font.defaultFontSize * size;
+                renderTargets[drawState.target].instanceBatch.instances.push_back(instance);
+
+                penPosition.x += glyph.advance * sizeRatio;
+            }
+
+            
 
             /*std::cout
                 << glyph.offset.x << ", "
@@ -262,18 +287,41 @@ namespace LGDL
 
     void Renderer::Write(const std::string& text, Vec2 pos, float size, const Font& font, Color color, int anchor)
     {
+        int lines = 0;
+        float sizeRatio = size / font.defaultFontSize;
+
         float width = 0;
         float height = 0;
+        Vec2 penPosition = {0, font.lineHeight * sizeRatio};
 
         for(char c : text)
         {
-            Glyph glyph = font.glyphs.at(static_cast<int>(c));
+            auto character = GetGlyph(font, static_cast<int>(c));
+            Glyph glyph;
 
-            width += glyph.advance / font.defaultFontSize * size;
-            //height = std::max(height, glyph.size.y);
+            if (Glyph* g = std::get_if<Glyph>(&character)) {
+                glyph = *g;
+            }else{
+                switch(std::get<SpecialCharacter>(character))
+                {
+                    case SpecialCharacter::Missing:
+                        glyph = font.glyphs.at('?');
+                        break;
+                    case SpecialCharacter::NewLine:
+                        ++lines;
+                        penPosition += Vec2{0, font.lineHeight * sizeRatio};
+                        break;
+                }
+            }
+
+            if(glyph.pos != Vec2{-1, -1})
+            {
+                penPosition.x += glyph.advance * sizeRatio;
+                width = std::max(width, penPosition.x);
+            }
         }
 
-        height = size;
+        height = penPosition.y;
 
         // anchors:
 
@@ -283,7 +331,7 @@ namespace LGDL
             11 21 31
         */
 
-        Vec2 offset = {0,0};
+        Vec2 offset = {0,height - font.lineHeight * sizeRatio};
 
         switch(anchor)
         {

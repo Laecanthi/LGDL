@@ -84,13 +84,14 @@ namespace LGDL
         return font;
     }
 
-    Glyph& GetGlyph(Font& font, int codepoint)
+    std::variant<Glyph, SpecialCharacter> GetGlyph(const Font& font, int codepoint)
     {
         auto it = font.glyphs.find(codepoint);
 
         if(it == font.glyphs.end())
         {
-            return font.glyphs['?'];
+            if(codepoint == '\n') return SpecialCharacter::NewLine;
+            return SpecialCharacter::Missing;
         }
 
         return it->second;
